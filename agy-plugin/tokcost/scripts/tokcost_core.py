@@ -256,13 +256,22 @@ def evaluate_alerts(summary: TranscriptSummary, config: dict[str, Any]) -> list[
                 )
             )
 
-    turn_total_warn = int(alerts_cfg.get("turn_total_tokens_warn", 500_000))
-    if summary.turn.total_tokens >= turn_total_warn:
+    low_cache_min_ctx = int(alerts_cfg.get("low_cache_hit_min_context", 30_000))
+    low_cache_warn_pct = float(alerts_cfg.get("low_cache_hit_warn_pct", 50.0))
+    if (
+        ctx >= low_cache_min_ctx
+        and (summary.turn_count > 1 or summary.turn.invocations > 1)
+        and summary.turn.total_input_tokens > 0
+        and summary.turn.cache_hit_rate < low_cache_warn_pct
+    ):
         alerts.append(
             AlertItem(
                 level="warn",
-                code="turn_total_tokens",
-                message=f"本轮总 token 偏高 ({format_tokens(summary.turn.total_tokens)})。",
+                code="low_cache_hit",
+                message=(
+                    f"本轮缓存命中率偏低 ({summary.turn.cache_hit_rate:.0f}%)，"
+                    "可能发生了缓存过期或前缀变化。"
+                ),
             )
         )
 
@@ -367,10 +376,10 @@ def is_context_high(ctx_tokens: int, config: dict[str, Any]) -> bool:
 def is_turn_abnormal(alerts: list[AlertItem]) -> bool:
     turn_codes = {
         "context_spike",
-        "turn_total_tokens",
         "turn_uncached_input",
         "turn_output",
         "turn_invocations",
+        "low_cache_hit",
     }
     return any(item.code in turn_codes for item in alerts)
 
@@ -386,10 +395,11 @@ def format_inline_markdown(
 
     ctx_dot = "🔴" if is_context_high(summary.latest_context_tokens, config) else "🟢"
     turn_dot = "🔴" if is_turn_abnormal(alerts) else "🟢"
+    cache_pct = int(round(t.cache_hit_rate))
 
     return (
         f"{ctx_dot} 上下文大小 {format_tokens(summary.latest_context_tokens)} · "
-        f"{turn_dot} 本次token {format_tokens(t.total_tokens)}"
+        f"{turn_dot} 本次token {format_tokens(t.total_tokens)} (缓存{cache_pct}%)"
     )
 
 

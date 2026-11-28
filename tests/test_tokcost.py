@@ -192,6 +192,7 @@ class TokcostTests(unittest.TestCase):
             self.assertNotIn("`", md2)
             self.assertIn("🟢 上下文大小", md2)
             self.assertIn("🟢 本次token", md2)
+            self.assertIn("(缓存45%)", md2)
             self.assertNotIn("5h额度", md2)
 
             # Final response with alert (context critical -> includes alert)
@@ -223,6 +224,58 @@ class TokcostTests(unittest.TestCase):
             self.assertIn("🔴 上下文大小", md)
             self.assertIn("🔴 本次token", md)
             self.assertNotIn("5h额度", md)
+
+    def test_high_total_tokens_with_high_cache_is_green_and_low_cache_is_red(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "transcript.jsonl"
+            # 10 invocations x 60k = 600k+ total tokens, 95% cache hit -> should be green
+            entries = [{"type": "USER_INPUT", "content": "multi step"}]
+            for _ in range(10):
+                entries.append(
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-neon-medium",
+                        "input_tokens": 3000,
+                        "cache_read_tokens": 57000,
+                        "output_tokens": 500,
+                    }
+                )
+            _write_jsonl(tpath, entries)
+            summary = parse_transcript(tpath, self.config)
+            alerts = evaluate_alerts(summary, self.config)
+            md = format_inline_markdown(summary, alerts, self.config)
+            self.assertIn("🟢 上下文大小 60.0k", md)
+            self.assertIn("🟢 本次token 605.0k (缓存95%)", md)
+
+            # Turn 2 with 40k context and 20% cache hit -> low_cache_hit -> red
+            _write_jsonl(
+                tpath,
+                [
+                    {"type": "USER_INPUT", "content": "turn 1"},
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-neon-medium",
+                        "input_tokens": 35000,
+                        "cache_read_tokens": 0,
+                        "output_tokens": 500,
+                    },
+                    {"type": "USER_INPUT", "content": "turn 2"},
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-neon-medium",
+                        "input_tokens": 32000,
+                        "cache_read_tokens": 8000,
+                        "output_tokens": 500,
+                    },
+                ],
+            )
+            summary2 = parse_transcript(tpath, self.config)
+            alerts2 = evaluate_alerts(summary2, self.config)
+            codes2 = {a.code for a in alerts2}
+            self.assertIn("low_cache_hit", codes2)
+            md2 = format_inline_markdown(summary2, alerts2, self.config)
+            self.assertIn("🟢 上下文大小 40.0k", md2)
+            self.assertIn("🔴 本次token 40.5k (缓存20%)", md2)
 
     def test_statusline_script(self) -> None:
         payload = {

@@ -9,11 +9,11 @@
 纯 Python 3 标准库实现、零外部依赖，通过 `PostInvocation` Hook 读取本地 `transcript.jsonl` 并在每轮回复下方输出**单行精确统计**（0 Token 注入给模型）：
 
 ```text
-🟢 上下文大小 42.5k · 🟢 本次token 167.4k
+🟢 上下文大小 42.5k · 🟢 本次token 167.4k (缓存92%)
 ```
 
 - **上下文大小**：本轮最后一次模型调用的真实 `input_tokens + cache_read_tokens`。正常为 `🟢`，达到阈值（默认 `80k`）变为 `🔴`。
-- **本次token**：本轮所有模型调用的真实 `input_tokens + cache_read_tokens + output_tokens` 之和。正常为 `🟢`，触发异常阈值（如单轮总计 `>= 500k`、新增未缓存输入 `>= 80k`、输出 `>= 15k`、连续调用 `>= 12` 次、或上下文单轮暴增 `>= 60k`）变为 `🔴`。
+- **本次token (缓存%)**：本轮所有模型调用的真实 `input_tokens + cache_read_tokens + output_tokens` 之和，并附带本轮缓存命中率。高缓存命中下的多步调用（即使总 token 较高）仍为 `🟢`；仅在触发真实异常阈值（新增未缓存输入 `>= 80k`、输出 `>= 15k`、连续调用 `>= 12` 次、上下文单轮暴增 `>= 60k`、或大上下文下缓存命中率 `< 50%`）时变为 `🔴`。
 - **自定义底部状态栏脚本**（可选）：`statusline/agy_statusline.py`，可配合 `/statusline` 常驻显示。
 
 ## 目录结构
@@ -50,11 +50,12 @@ bash ./install.sh
 
 - `always_show_inline_banner`：是否在每轮结束都展示单行统计（默认 `true`；设为 `false` 则仅异常时展示）
 - `alerts.context_warn_tokens`：上下文大小变红阈值（默认 `80000`）
-- `alerts.turn_total_tokens_warn`：单轮总 token 变红阈值（默认 `500000`）
 - `alerts.turn_uncached_input_warn`：单轮未命中缓存输入变红阈值（默认 `80000`）
 - `alerts.turn_output_warn`：单轮输出变红阈值（默认 `15000`）
 - `alerts.turn_invocations_warn`：单轮连续调用次数变红阈值（默认 `12`）
 - `alerts.context_spike_warn`：单轮上下文突增变红阈值（默认 `60000`）
+- `alerts.low_cache_hit_min_context`：触发低缓存命中率检测的最小上下文（默认 `30000`）
+- `alerts.low_cache_hit_warn_pct`：低缓存命中率变红阈值（默认 `50.0`）
 
 ## 运行测试
 

@@ -73,11 +73,12 @@
   "alerts": {
     "context_warn_tokens": 80000,
     "context_critical_tokens": 160000,
-    "turn_total_tokens_warn": 500000,
     "turn_uncached_input_warn": 80000,
     "turn_output_warn": 15000,
     "turn_invocations_warn": 12,
     "context_spike_warn": 60000,
+    "low_cache_hit_min_context": 30000,
+    "low_cache_hit_warn_pct": 50.0,
     "turn_quota_5h_warn_pct": 5.0,
     "session_quota_5h_warn_pct": 30.0
   }
