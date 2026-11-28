@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -154,7 +155,7 @@ class TokcostTests(unittest.TestCase):
             )
             self.assertEqual(json.loads(proc.stdout), {})
 
-            # Final normal response -> emits inline banner directly under reply
+            # Final normal response -> silent by default (always_show_inline_banner=false)
             _write_jsonl(
                 tpath,
                 [
@@ -176,24 +177,16 @@ class TokcostTests(unittest.TestCase):
                     },
                 ],
             )
+            isolated_env = {**os.environ, "HOME": tmp}
             proc2 = subprocess.run(
                 [sys.executable, str(HOOK_SCRIPT)],
                 input=json.dumps({"transcriptPath": str(tpath)}),
                 text=True,
                 capture_output=True,
                 check=True,
+                env=isolated_env,
             )
-            out2 = json.loads(proc2.stdout)
-            steps2 = out2.get("injectSteps", [])
-            self.assertEqual(len(steps2), 1)
-            md2 = steps2[0]["errorMessage"]["userMessage"]
-            self.assertNotIn("\n", md2)
-            self.assertNotIn("*", md2)
-            self.assertNotIn("`", md2)
-            self.assertIn("🟢 上下文大小", md2)
-            self.assertIn("🟢 本次token", md2)
-            self.assertIn("(缓存45%)", md2)
-            self.assertNotIn("5h额度", md2)
+            self.assertEqual(json.loads(proc2.stdout), {})
 
             # Final response with alert (context critical -> includes alert)
             _write_jsonl(

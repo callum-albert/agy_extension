@@ -58,9 +58,9 @@ def handle_hook(payload: dict) -> dict:
                 return _make_alert_response(markdown)
         return {}
 
-    # End of turn: show inline banner in TUI (enabled by default).
+    # End of turn: only show inline banner on alerts by default.
     alerts = evaluate_alerts(summary, config)
-    always_inline = bool(config.get("always_show_inline_banner", True))
+    always_inline = bool(config.get("always_show_inline_banner", False))
     if not alerts and not always_inline:
         return {}
 

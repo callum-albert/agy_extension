@@ -1,5 +1,5 @@
 {
-  "always_show_inline_banner": true,
+  "always_show_inline_banner": false,
   "currency_symbol": "¥",
   "usd_to_currency": 7.25,
   "show_equivalent_cost": false,
