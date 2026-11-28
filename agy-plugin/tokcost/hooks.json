@@ -1,0 +1,11 @@
+{
+  "tokcost-tracker": {
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/post_invocation.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

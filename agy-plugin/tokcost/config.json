@@ -1,0 +1,84 @@
+{
+  "always_show_inline_banner": true,
+  "currency_symbol": "¥",
+  "usd_to_currency": 7.25,
+  "show_equivalent_cost": false,
+  "show_5h_quota_estimate": false,
+  "models": {
+    "flash": {
+      "input_per_1m_usd": 0.3,
+      "cache_read_per_1m_usd": 0.03,
+      "output_per_1m_usd": 2.5,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 8000000
+    },
+    "pro": {
+      "input_per_1m_usd": 1.25,
+      "cache_read_per_1m_usd": 0.125,
+      "output_per_1m_usd": 10.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 2000000
+    },
+    "neon": {
+      "input_per_1m_usd": 1.25,
+      "cache_read_per_1m_usd": 0.125,
+      "output_per_1m_usd": 10.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 2000000
+    },
+    "hydrogen": {
+      "input_per_1m_usd": 1.25,
+      "cache_read_per_1m_usd": 0.125,
+      "output_per_1m_usd": 10.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 400000000
+    },
+    "opus": {
+      "input_per_1m_usd": 5.0,
+      "cache_read_per_1m_usd": 0.5,
+      "output_per_1m_usd": 25.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 1200000
+    },
+    "sonnet": {
+      "input_per_1m_usd": 3.0,
+      "cache_read_per_1m_usd": 0.3,
+      "output_per_1m_usd": 15.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 1800000
+    },
+    "gpt": {
+      "input_per_1m_usd": 2.5,
+      "cache_read_per_1m_usd": 0.25,
+      "output_per_1m_usd": 10.0,
+      "cache_weight": 0.1,
+      "output_weight": 4.0,
+      "quota_5h_effective_tokens": 2000000
+    },
+    "default": {
+      "input_per_1m_usd": 1.5,
+      "cache_read_per_1m_usd": 0.15,
+      "output_per_1m_usd": 10.0,
+      "cache_weight": 0.1,
+      "output_weight": 5.0,
+      "quota_5h_effective_tokens": 2000000
+    }
+  },
+  "alerts": {
+    "context_warn_tokens": 100000,
+    "context_critical_tokens": 160000,
+    "turn_total_tokens_warn": 500000,
+    "turn_uncached_input_warn": 80000,
+    "turn_output_warn": 15000,
+    "turn_invocations_warn": 12,
+    "context_spike_warn": 60000,
+    "turn_quota_5h_warn_pct": 5.0,
+    "session_quota_5h_warn_pct": 30.0
+  }
+}
