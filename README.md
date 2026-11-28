@@ -12,7 +12,7 @@
 🟢 上下文大小 42.5k · 🟢 本次token 167.4k
 ```
 
-- **上下文大小**：本轮最后一次模型调用的真实 `input_tokens + cache_read_tokens`。正常为 `🟢`，达到阈值（默认 `100k`）变为 `🔴`。
+- **上下文大小**：本轮最后一次模型调用的真实 `input_tokens + cache_read_tokens`。正常为 `🟢`，达到阈值（默认 `80k`）变为 `🔴`。
 - **本次token**：本轮所有模型调用的真实 `input_tokens + cache_read_tokens + output_tokens` 之和。正常为 `🟢`，触发异常阈值（如单轮总计 `>= 500k`、新增未缓存输入 `>= 80k`、输出 `>= 15k`、连续调用 `>= 12` 次、或上下文单轮暴增 `>= 60k`）变为 `🔴`。
 - **自定义底部状态栏脚本**（可选）：`statusline/agy_statusline.py`，可配合 `/statusline` 常驻显示。
 
@@ -49,7 +49,7 @@ bash ./install.sh
 ## 常用配置项（`~/.gemini/config/tokcost.json`）
 
 - `always_show_inline_banner`：是否在每轮结束都展示单行统计（默认 `true`；设为 `false` 则仅异常时展示）
-- `alerts.context_warn_tokens`：上下文大小变红阈值（默认 `100000`）
+- `alerts.context_warn_tokens`：上下文大小变红阈值（默认 `80000`）
 - `alerts.turn_total_tokens_warn`：单轮总 token 变红阈值（默认 `500000`）
 - `alerts.turn_uncached_input_warn`：单轮未命中缓存输入变红阈值（默认 `80000`）
 - `alerts.turn_output_warn`：单轮输出变红阈值（默认 `15000`）

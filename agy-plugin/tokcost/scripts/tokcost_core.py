@@ -217,7 +217,7 @@ def evaluate_alerts(summary: TranscriptSummary, config: dict[str, Any]) -> list[
 
     ctx = summary.latest_context_tokens
     ctx_crit = int(alerts_cfg.get("context_critical_tokens", 160_000))
-    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 100_000))
+    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 80_000))
 
     if ctx >= ctx_crit:
         alerts.append(
@@ -350,7 +350,7 @@ def format_cost(cost_usd: float, config: dict[str, Any]) -> str:
 def context_status_badge(ctx_tokens: int, config: dict[str, Any]) -> str:
     alerts_cfg = config.get("alerts", {})
     ctx_crit = int(alerts_cfg.get("context_critical_tokens", 160_000))
-    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 100_000))
+    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 80_000))
     if ctx_tokens >= ctx_crit:
         return "🔴 过长"
     if ctx_tokens >= ctx_warn:
@@ -360,7 +360,7 @@ def context_status_badge(ctx_tokens: int, config: dict[str, Any]) -> str:
 
 def is_context_high(ctx_tokens: int, config: dict[str, Any]) -> bool:
     alerts_cfg = config.get("alerts", {})
-    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 100_000))
+    ctx_warn = int(alerts_cfg.get("context_warn_tokens", 80_000))
     return ctx_tokens >= ctx_warn
 
 

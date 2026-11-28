@@ -71,7 +71,7 @@
     }
   },
   "alerts": {
-    "context_warn_tokens": 100000,
+    "context_warn_tokens": 80000,
     "context_critical_tokens": 160000,
     "turn_total_tokens_warn": 500000,
     "turn_uncached_input_warn": 80000,
