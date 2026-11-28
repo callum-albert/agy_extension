@@ -155,7 +155,7 @@ class TokcostTests(unittest.TestCase):
             )
             self.assertEqual(json.loads(proc.stdout), {})
 
-            # Final normal response -> silent by default (always_show_inline_banner=false)
+            # Final normal response -> emits inline banner via systemMessage.metadata.user_markdown
             _write_jsonl(
                 tpath,
                 [
@@ -186,7 +186,19 @@ class TokcostTests(unittest.TestCase):
                 check=True,
                 env=isolated_env,
             )
-            self.assertEqual(json.loads(proc2.stdout), {})
+            out2 = json.loads(proc2.stdout)
+            steps2 = out2.get("injectSteps", [])
+            self.assertEqual(len(steps2), 1)
+            sys2 = steps2[0]["systemMessage"]
+            self.assertEqual(sys2["systemMessage"], "")
+            md2 = sys2["metadata"]["user_markdown"]
+            self.assertNotIn("\n", md2)
+            self.assertNotIn("*", md2)
+            self.assertNotIn("`", md2)
+            self.assertIn("🟢 上下文大小", md2)
+            self.assertIn("🟢 本次token", md2)
+            self.assertIn("(缓存45%)", md2)
+            self.assertNotIn("5h额度", md2)
 
             # Final response with alert (context critical -> includes alert)
             _write_jsonl(
@@ -212,7 +224,7 @@ class TokcostTests(unittest.TestCase):
             out = json.loads(proc3.stdout)
             steps = out.get("injectSteps", [])
             self.assertEqual(len(steps), 1)
-            md = steps[0]["errorMessage"]["userMessage"]
+            md = steps[0]["systemMessage"]["metadata"]["user_markdown"]
             self.assertNotIn("\n", md)
             self.assertIn("🔴 上下文大小", md)
             self.assertIn("🔴 本次token", md)

@@ -21,15 +21,16 @@ from tokcost_core import (  # noqa: E402
 
 
 def _make_alert_response(markdown: str) -> dict:
-    # agy 1.5.18 hides plain systemMessage from the TUI and panics on
-    # metadata.user_markdown ("cannot convert string to message").
-    # errorMessage.userMessage renders visibly in the TUI with 0 tokens sent to
-    # the model, so we use it strictly for actionable warnings/alerts.
+    # Use systemMessage with metadata.user_markdown so the UI renders the banner
+    # inline without an "Error" prefix and with 0 tokens sent to the model.
     return {
         "injectSteps": [
             {
-                "errorMessage": {
-                    "userMessage": markdown,
+                "systemMessage": {
+                    "systemMessage": "",
+                    "metadata": {
+                        "user_markdown": markdown,
+                    },
                 }
             }
         ]
@@ -58,9 +59,9 @@ def handle_hook(payload: dict) -> dict:
                 return _make_alert_response(markdown)
         return {}
 
-    # End of turn: only show inline banner on alerts by default.
+    # End of turn: show inline banner in UI (enabled by default).
     alerts = evaluate_alerts(summary, config)
-    always_inline = bool(config.get("always_show_inline_banner", False))
+    always_inline = bool(config.get("always_show_inline_banner", True))
     if not alerts and not always_inline:
         return {}
 

@@ -72,7 +72,7 @@ agy mcp add omp-subagent /usr/bin/python3 <仓库路径>/mcp/omp-subagent/omp_mc
 
 ## 常用配置项（`~/.gemini/config/tokcost.json`）
 
-- `always_show_inline_banner`：是否在每轮结束都展示单行统计（默认 `false`，仅异常/告警时展示；设为 `true` 则每轮结束都展示）
+- `always_show_inline_banner`：是否在每轮结束都展示单行统计（默认 `true`；设为 `false` 则仅异常时展示）
 - `alerts.context_warn_tokens`：上下文大小变红阈值（默认 `80000`）
 - `alerts.turn_uncached_input_warn`：单轮未命中缓存输入变红阈值（默认 `80000`）
 - `alerts.turn_output_warn`：单轮输出变红阈值（默认 `15000`）
