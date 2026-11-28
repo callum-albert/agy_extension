@@ -21,16 +21,14 @@ from tokcost_core import (  # noqa: E402
 
 
 def _make_alert_response(markdown: str) -> dict:
-    # Use systemMessage with metadata.user_markdown so the UI renders the banner
-    # inline without an "Error" prefix and with 0 tokens sent to the model.
+    # Use systemMessage without metadata.user_markdown (which fails protojson
+    # unmarshaling with "cannot convert string to message") and without
+    # errorMessage (which renders an "Error" prefix in the desktop UI).
     return {
         "injectSteps": [
             {
                 "systemMessage": {
-                    "systemMessage": "",
-                    "metadata": {
-                        "user_markdown": markdown,
-                    },
+                    "systemMessage": markdown,
                 }
             }
         ]

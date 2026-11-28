@@ -189,9 +189,7 @@ class TokcostTests(unittest.TestCase):
             out2 = json.loads(proc2.stdout)
             steps2 = out2.get("injectSteps", [])
             self.assertEqual(len(steps2), 1)
-            sys2 = steps2[0]["systemMessage"]
-            self.assertEqual(sys2["systemMessage"], "")
-            md2 = sys2["metadata"]["user_markdown"]
+            md2 = steps2[0]["systemMessage"]["systemMessage"]
             self.assertNotIn("\n", md2)
             self.assertNotIn("*", md2)
             self.assertNotIn("`", md2)
@@ -224,7 +222,7 @@ class TokcostTests(unittest.TestCase):
             out = json.loads(proc3.stdout)
             steps = out.get("injectSteps", [])
             self.assertEqual(len(steps), 1)
-            md = steps[0]["systemMessage"]["metadata"]["user_markdown"]
+            md = steps[0]["systemMessage"]["systemMessage"]
             self.assertNotIn("\n", md)
             self.assertIn("🔴 上下文大小", md)
             self.assertIn("🔴 本次token", md)
