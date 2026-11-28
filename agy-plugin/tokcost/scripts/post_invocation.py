@@ -21,14 +21,14 @@ from tokcost_core import (  # noqa: E402
 
 
 def _make_alert_response(markdown: str) -> dict:
-    # Use systemMessage without metadata.user_markdown (which fails protojson
-    # unmarshaling with "cannot convert string to message") and without
-    # errorMessage (which renders an "Error" prefix in the desktop UI).
+    # agy hides plain systemMessage from the TUI / collapses it in desktop UI,
+    # and fails on metadata.user_markdown ("cannot convert string to message").
+    # errorMessage.userMessage renders inline visibly with 0 tokens sent to the model.
     return {
         "injectSteps": [
             {
-                "systemMessage": {
-                    "systemMessage": markdown,
+                "errorMessage": {
+                    "userMessage": markdown,
                 }
             }
         ]
