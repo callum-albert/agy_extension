@@ -16,21 +16,35 @@
 - **本次token (缓存%)**：本轮所有模型调用的真实 `input_tokens + cache_read_tokens + output_tokens` 之和，并附带本轮缓存命中率。高缓存命中下的多步调用（即使总 token 较高）仍为 `🟢`；仅在触发真实异常阈值（新增未缓存输入 `>= 80k`、输出 `>= 15k`、连续调用 `>= 12` 次、上下文单轮暴增 `>= 60k`、或大上下文下缓存命中率 `< 50%`）时变为 `🔴`。
 - **自定义底部状态栏脚本**（可选）：`statusline/agy_statusline.py`，可配合 `/statusline` 常驻显示。
 
+### 2. `omp-subagent`（通过 MCP 调用 Oh-My-Pi 作为轻量外包子 Agent）
+
+纯 Python 3 标准库实现、零外部依赖的 stdio MCP Server，将本机 `omp`（Oh-My-Pi）的 `-p` 非交互模式封装为 `delegate_to_omp` 工具，方便在 `agy` 中把简单重复的局部任务委派给 `omp` 内的便宜模型（如 `deepseek/deepseek-flash:high`）：
+
+- 暴露工具：`delegate_to_omp(prompt, model?, cwd?, timeout_seconds?)`
+- 内置 `stdin=subprocess.DEVNULL` 防止 MCP stdio 管道阻塞，并自动附带 `[omp_mcp_meta] exit_code=... elapsed_seconds=...` 耗时统计。
+- **使用建议**：`agy` MCP 客户端单次调用默认超时为 3 分钟，推荐将 1～2 分钟内可完成的批量/简单小任务分批派给 `omp`。
+
 ## 目录结构
 
 ```text
 .
 ├── agy-plugin/
 │   └── tokcost/            # tokcost 插件本体（plugin.json, hooks.json, config.json, scripts/）
+├── mcp/
+│   └── omp-subagent/
+│       └── omp_mcp_server.py  # 零依赖 Python MCP Server，封装 `omp -p`
 ├── statusline/
 │   └── agy_statusline.py   # 可选底部状态栏脚本
 ├── tests/
-│   └── test_tokcost.py     # 单元测试
+│   ├── test_tokcost.py     # tokcost 单元测试
+│   └── test_omp_mcp.py     # omp-subagent MCP 单元测试
 ├── install.sh              # 一键全局安装脚本
 └── README.md
 ```
 
 ## 快速安装
+
+### 安装 `tokcost` 插件
 
 ```bash
 bash ./install.sh
@@ -45,6 +59,16 @@ bash ./install.sh
 ```text
 /statusline <仓库路径>/statusline/agy_statusline.py
 ```
+
+### 注册 `omp-subagent` MCP Server
+
+确保本机已安装并配置好 `omp`（可在终端直接跑通 `omp -p "hi"`），然后执行：
+
+```bash
+agy mcp add omp-subagent /usr/bin/python3 <仓库路径>/mcp/omp-subagent/omp_mcp_server.py
+```
+
+注册完成后重启 `agy`，即可在对话中直接调用 `delegate_to_omp` 工具。
 
 ## 常用配置项（`~/.gemini/config/tokcost.json`）
 
