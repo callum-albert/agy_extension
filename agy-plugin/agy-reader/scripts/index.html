@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warm">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>agy-reader · CLI 伴侣阅读窗</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --font-size: 16px;
+      --content-width: 820px;
+    }
+    html[data-theme="warm"] {
+      --bg: #f8f4e8;
+      --surface: #fffdf7;
+      --surface-user: #efe9d5;
+      --border: #e5dcc5;
+      --text: #2c2a25;
+      --muted: #6e6859;
+      --accent: #8c5a2b;
+      --code-bg: #f1ead8;
+      --quote-bg: #f4eee0;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-user: #eef2f7;
+      --border: #e2e6ec;
+      --text: #1f2328;
+      --muted: #636c76;
+      --accent: #0969da;
+      --code-bg: #f3f4f6;
+      --quote-bg: #f8f9fb;
+    }
+    html[data-theme="dark"] {
+      --bg: #16181d;
+      --surface: #1e2128;
+      --surface-user: #262b36;
+      --border: #2e3440;
+      --text: #e5e9f0;
+      --muted: #9aa4b2;
+      --accent: #7aa2f7;
+      --code-bg: #14171d;
+      --quote-bg: #232833;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--font-size);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+    .dot.offline { background: #ef4444; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      font: inherit;
+      font-size: 12.5px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: var(--content-width);
+      margin: 22px auto 185px;
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .turn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .turn.user {
+      background: var(--surface-user);
+      padding: 13px 18px;
+    }
+    .turn-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .role-badge {
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .copy-btn {
+      font-size: 11.5px;
+      padding: 2px 8px;
+    }
+
+    .md-body > :first-child { margin-top: 0; }
+    .md-body > :last-child { margin-bottom: 0; }
+    .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+      line-height: 1.35;
+      margin: 1.2em 0 0.5em;
+    }
+    .md-body h1 { font-size: 1.45em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+    .md-body h2 { font-size: 1.25em; }
+    .md-body h3 { font-size: 1.1em; }
+    .md-body p { margin: 0.7em 0; }
+    .md-body ul, .md-body ol { padding-left: 1.6em; margin: 0.6em 0; }
+    .md-body li { margin: 0.25em 0; }
+    .md-body a { color: var(--accent); text-decoration: none; }
+    .md-body a:hover { text-decoration: underline; }
+    .md-body blockquote {
+      margin: 0.8em 0;
+      padding: 8px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--quote-bg);
+      border-radius: 0 6px 6px 0;
+      color: var(--muted);
+    }
+    .md-body code {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .md-body pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    .md-body pre code {
+      background: none;
+      padding: 0;
+      font-size: 0.85em;
+    }
+    .md-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 0.92em;
+      display: block;
+      overflow-x: auto;
+    }
+    .md-body th, .md-body td {
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      text-align: left;
+    }
+    .md-body th { background: var(--code-bg); font-weight: 600; }
+    .md-body img, .turn-images img {
+      max-width: 100%;
+      max-height: 520px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin: 8px 0;
+      cursor: zoom-in;
+      display: block;
+    }
+    .turn-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .turn-images img { max-height: 220px; }
+
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 6px 2px;
+      margin: 0.9em 0;
+    }
+    .mermaid {
+      background: var(--surface);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 64px 20px;
+    }
+
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    #jumpLatest {
+      position: fixed;
+      right: 20px;
+      bottom: 148px;
+      display: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      font-size: 13px;
+      z-index: 25;
+    }
+    #jumpLatest.show { display: inline-block; }
+
+    .composer-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 18px 12px;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
+    }
+    .composer-inner {
+      max-width: var(--content-width);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pty-pill .dot { width: 7px; height: 7px; }
+    .pty-pill .dot.wait { background: #9ca3af; }
+    .pending-imgs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pending-imgs:empty { display: none; }
+    .pending-thumb {
+      position: relative;
+      display: inline-block;
+    }
+    .pending-thumb img {
+      height: 56px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .pending-thumb button {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      line-height: 18px;
+    }
+    .composer-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    #promptInput {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 160px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.5;
+      outline: none;
+    }
+    #promptInput:focus { border-color: var(--accent); }
+    .composer-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    #sendBtn {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      padding: 8px 14px;
+      font-weight: 500;
+    }
+    #sendBtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="statusDot" class="dot" title="实时同步中"></span>
+      <span>agy-reader</span>
+      <select id="sessionSelect" title="选择会话">
+        <option value="auto">跟随当前 CLI 会话</option>
+      </select>
+    </div>
+    <div class="controls">
+      <button id="latestOnlyBtn" title="仅显示最新一条回复">仅最新</button>
+      <button id="fontDown" title="缩小字号">A-</button>
+      <button id="fontUp" title="放大字号">A+</button>
+      <select id="themeSelect" title="主题">
+        <option value="warm">暖纸</option>
+        <option value="light">浅色</option>
+        <option value="dark">暗夜</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="content">
+    <div class="empty">正在连接本地 CLI 会话…</div>
+  </main>
+
+  <button id="jumpLatest">↓ 跳到最新</button>
+
+  <div class="composer-wrap">
+    <div class="composer-inner">
+      <div class="composer-bar">
+        <span class="pty-pill">
+          <span id="ptyDot" class="dot wait"></span>
+          <span id="ptyLabel">检测 agy-live 连接中…</span>
+        </span>
+        <span id="sendHint">Enter 发送 · Shift + Enter 换行 · 支持 Cmd + V 贴图</span>
+      </div>
+      <div id="pendingImgs" class="pending-imgs"></div>
+      <div class="composer-row">
+        <textarea id="promptInput" rows="1" placeholder="在这里输入问题，自动静默发送到 agy 终端…"></textarea>
+        <div class="composer-actions">
+          <input id="imgFileInput" type="file" accept="image/*" multiple hidden />
+          <button id="imgBtn" type="button" title="添加图片">📎</button>
+          <button id="sendBtn" type="button">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox"><img id="lightboxImg" alt="preview" /></div>
+
+  <script>
+    const contentEl = document.getElementById("content");
+    const statusDot = document.getElementById("statusDot");
+    const sessionSelect = document.getElementById("sessionSelect");
+    const latestOnlyBtn = document.getElementById("latestOnlyBtn");
+    const themeSelect = document.getElementById("themeSelect");
+    const jumpLatest = document.getElementById("jumpLatest");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const ptyDot = document.getElementById("ptyDot");
+    const ptyLabel = document.getElementById("ptyLabel");
+    const sendHint = document.getElementById("sendHint");
+    const pendingImgsEl = document.getElementById("pendingImgs");
+    const promptInput = document.getElementById("promptInput");
+    const imgFileInput = document.getElementById("imgFileInput");
+    const imgBtn = document.getElementById("imgBtn");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let currentVersion = "";
+    let currentTurns = [];
+    let selectedSession = "auto";
+    let ptyConnected = false;
+    let pendingImages = []; // [{ path, url }]
+    let latestOnly = localStorage.getItem("agy_reader_latest_only") === "1";
+    let fontSize = parseInt(localStorage.getItem("agy_reader_font") || "16", 10);
+    let theme = localStorage.getItem("agy_reader_theme") || "warm";
+
+    function applyPrefs() {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      themeSelect.value = theme;
+      latestOnlyBtn.classList.toggle("active", latestOnly);
+      if (window.mermaid) {
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: theme === "dark" ? "dark" : "default",
+          securityLevel: "loose",
+        });
+      }
+    }
+    applyPrefs();
+
+    themeSelect.addEventListener("change", () => {
+      theme = themeSelect.value;
+      localStorage.setItem("agy_reader_theme", theme);
+      applyPrefs();
+      renderTurns(currentTurns, false);
+    });
+    document.getElementById("fontDown").addEventListener("click", () => {
+      fontSize = Math.max(12, fontSize - 1);
+      localStorage.setItem("agy_reader_font", String(fontSize));
+      applyPrefs();
+    });
+    document.getElementById("fontUp").addEventListener("click", () => {
+      fontSize = Math.min(24, fontSize + 1);
+      localStorage.setItem("agy_reader_font", String(fontSize));
+      applyPrefs();
+    });
+    latestOnlyBtn.addEventListener("click", () => {
+      latestOnly = !latestOnly;
+      localStorage.setItem("agy_reader_latest_only", latestOnly ? "1" : "0");
+      applyPrefs();
+      renderTurns(currentTurns, true);
+    });
+    sessionSelect.addEventListener("change", () => {
+      selectedSession = sessionSelect.value;
+      currentVersion = "";
+      pollState(true);
+    });
+    jumpLatest.addEventListener("click", () => {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      jumpLatest.classList.remove("show");
+    });
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") lightbox.classList.remove("open");
+    });
+
+    function rewriteLocalImageUrls(md) {
+      // Rewrite ![alt](/abs/path.png) and ![alt](file:///abs/path.png)
+      return md.replace(
+        /!\[([^\]]*)\]\(((?:file:\/\/)?\/[^)\s]+)\)/g,
+        (_, alt, p) => `![${alt}](/local-file?path=${encodeURIComponent(p)})`
+      );
+    }
+
+    function renderMarkdownWithMath(rawMd) {
+      let md = rewriteLocalImageUrls(rawMd || "");
+
+      // Protect fenced code blocks and inline code first so $ inside code isn't treated as math
+      const codeBlocks = [];
+      md = md.replace(/```[\s\S]*?```/g, (m) => {
+        const idx = codeBlocks.push(m) - 1;
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+      const inlineCodes = [];
+      md = md.replace(/`[^`\n]+`/g, (m) => {
+        const idx = inlineCodes.push(m) - 1;
+        return `@@INLINECODE_${idx}@@`;
+      });
+
+      // Extract LaTeX math blocks before marked.parse() so _ and \\ aren't mangled
+      const mathBlocks = [];
+      const stashMath = (tex, displayMode) => {
+        const idx = mathBlocks.push({ tex: tex.trim(), displayMode }) - 1;
+        return `@@MATH_${idx}@@`;
+      };
+
+      md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => stashMath(tex, true));
+      md = md.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => stashMath(tex, true));
+      md = md.replace(/\\\(([\s\S]+?)\\\)/g, (_, tex) => stashMath(tex, false));
+      // Inline $...$ (avoid matching currency like $100 or empty $$)
+      md = md.replace(/(?<!\\)\$(?!\s)([^\n$]+?)(?<!\s)\$/g, (_, tex) => stashMath(tex, false));
+
+      // Restore code before marked parses
+      md = md.replace(/@@INLINECODE_(\d+)@@/g, (_, i) => inlineCodes[Number(i)]);
+      md = md.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)]);
+
+      let html = window.marked
+        ? marked.parse(md, { gfm: true, breaks: true })
+        : `<pre>${escapeHtml(md)}</pre>`;
+
+      // Render stashed math with KaTeX
+      html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => {
+        const item = mathBlocks[Number(i)];
+        if (!item) return "";
+        if (window.katex) {
+          try {
+            return katex.renderToString(item.tex, {
+              displayMode: item.displayMode,
+              throwOnError: false,
+              strict: false,
+            });
+          } catch (e) {
+            return `<code>${escapeHtml(item.tex)}</code>`;
+          }
+        }
+        return `<code>${escapeHtml(item.tex)}</code>`;
+      });
+
+      return html;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function isNearBottom() {
+      return window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+    }
+
+    async function renderTurns(turns, forceScroll) {
+      const shouldStick = forceScroll || isNearBottom();
+      const list = latestOnly && turns.length
+        ? (() => {
+            const lastAssistantIdx = [...turns].reverse().findIndex((t) => t.role === "assistant");
+            if (lastAssistantIdx === -1) return turns.slice(-1);
+            const realIdx = turns.length - 1 - lastAssistantIdx;
+            const prevUser = realIdx > 0 && turns[realIdx - 1].role === "user" ? [turns[realIdx - 1]] : [];
+            return [...prevUser, turns[realIdx]];
+          })()
+        : turns;
+
+      if (!list.length) {
+        contentEl.innerHTML = `<div class="empty">还没有对话内容，在终端里向 <code>agy</code> 提个问题吧。</div>`;
+        return;
+      }
+
+      contentEl.innerHTML = "";
+      for (const t of list) {
+        const card = document.createElement("article");
+        card.className = `turn ${t.role}`;
+
+        const meta = document.createElement("div");
+        meta.className = "turn-meta";
+        const label = t.role === "user" ? "你" : `AI${t.model ? " · " + t.model : ""}`;
+        const timeStr = t.createdAt ? new Date(t.createdAt).toLocaleTimeString() : "";
+        meta.innerHTML = `<span class="role-badge">${escapeHtml(label)}</span><span>${escapeHtml(timeStr)}</span>`;
+
+        if (t.role === "assistant") {
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "copy-btn";
+          copyBtn.textContent = "复制 Markdown";
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(t.markdown || "");
+              copyBtn.textContent = "已复制";
+              setTimeout(() => (copyBtn.textContent = "复制 Markdown"), 1200);
+            } catch {}
+          });
+          meta.appendChild(copyBtn);
+        }
+        card.appendChild(meta);
+
+        const body = document.createElement("div");
+        body.className = "md-body";
+        body.innerHTML = renderMarkdownWithMath(t.markdown || "");
+
+        // Convert ```mermaid code blocks into .mermaid containers
+        body.querySelectorAll("pre > code.language-mermaid").forEach((codeEl) => {
+          const pre = codeEl.parentElement;
+          const div = document.createElement("div");
+          div.className = "mermaid";
+          div.textContent = codeEl.textContent || "";
+          pre.replaceWith(div);
+        });
+
+        // Lightbox on all images
+        body.querySelectorAll("img").forEach((img) => {
+          img.addEventListener("click", () => {
+            lightboxImg.src = img.src;
+            lightbox.classList.add("open");
+          });
+        });
+
+        card.appendChild(body);
+
+        if (t.images && t.images.length) {
+          const imgWrap = document.createElement("div");
+          imgWrap.className = "turn-images";
+          for (const p of t.images) {
+            const img = document.createElement("img");
+            img.src = `/local-file?path=${encodeURIComponent(p)}`;
+            img.alt = "uploaded";
+            img.addEventListener("click", () => {
+              lightboxImg.src = img.src;
+              lightbox.classList.add("open");
+            });
+            imgWrap.appendChild(img);
+          }
+          card.appendChild(imgWrap);
+        }
+
+        contentEl.appendChild(card);
+      }
+
+      if (window.mermaid) {
+        try {
+          await mermaid.run({ querySelector: ".mermaid" });
+        } catch {}
+      }
+
+      if (shouldStick) {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: forceScroll ? "auto" : "smooth" });
+        jumpLatest.classList.remove("show");
+      } else {
+        jumpLatest.classList.add("show");
+      }
+    }
+
+    async function refreshSessions() {
+      try {
+        const res = await fetch("/api/sessions");
+        const data = await res.json();
+        const prev = sessionSelect.value;
+        sessionSelect.innerHTML = `<option value="auto">跟随当前 CLI 会话</option>`;
+        for (const s of data.sessions || []) {
+          const opt = document.createElement("option");
+          opt.value = s.conversationId;
+          opt.textContent = s.title || s.conversationId.slice(0, 8);
+          sessionSelect.appendChild(opt);
+        }
+        sessionSelect.value = prev;
+      } catch {}
+    }
+
+    function updatePtyStatus(connected) {
+      ptyConnected = !!connected;
+      ptyDot.className = ptyConnected ? "dot" : "dot wait";
+      ptyLabel.textContent = ptyConnected
+        ? "已连接 agy-live，可直接发送（1x 正常额度）"
+        : "未连接（请在终端用 agy-live 启动以启用网页发送）";
+      sendBtn.disabled = !ptyConnected;
+    }
+
+    function renderPendingImages() {
+      pendingImgsEl.innerHTML = "";
+      pendingImages.forEach((img, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "pending-thumb";
+        wrap.innerHTML = `<img src="${img.url}" alt="pending" /><button type="button" title="移除">×</button>`;
+        wrap.querySelector("button").addEventListener("click", () => {
+          pendingImages.splice(idx, 1);
+          renderPendingImages();
+        });
+        pendingImgsEl.appendChild(wrap);
+      });
+    }
+
+    function autoGrow() {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(160, Math.max(44, promptInput.scrollHeight)) + "px";
+    }
+    promptInput.addEventListener("input", autoGrow);
+
+    async function uploadImageFile(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch("/api/upload-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl, name: file.name || "paste.png" }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "图片上传失败");
+      pendingImages.push({ path: data.path, url: data.url });
+      renderPendingImages();
+    }
+
+    promptInput.addEventListener("paste", async (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) {
+            sendHint.textContent = "正在保存粘贴的图片…";
+            try {
+              await uploadImageFile(file);
+              sendHint.textContent = "图片已就绪 · Enter 发送";
+            } catch (err) {
+              sendHint.textContent = "贴图失败: " + err.message;
+            }
+          }
+        }
+      }
+    });
+
+    imgBtn.addEventListener("click", () => imgFileInput.click());
+    imgFileInput.addEventListener("change", async () => {
+      for (const file of imgFileInput.files || []) {
+        try {
+          await uploadImageFile(file);
+        } catch (err) {
+          sendHint.textContent = "贴图失败: " + err.message;
+        }
+      }
+      imgFileInput.value = "";
+    });
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      const images = pendingImages.map((i) => i.path);
+      if (!text && !images.length) return;
+      if (!ptyConnected) {
+        sendHint.textContent = "未连接 agy-live，请先在终端用 agy-live 启动";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendHint.textContent = "正在发送到终端…";
+      try {
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, images, submit: true }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "发送失败");
+        promptInput.value = "";
+        pendingImages = [];
+        renderPendingImages();
+        autoGrow();
+        sendHint.textContent = "已发送到终端，等待 AI 回复…";
+        setTimeout(() => {
+          sendHint.textContent = "Enter 发送 · Shift + Enter 换行 · 支持 Cmd + V 贴图";
+        }, 3000);
+      } catch (err) {
+        sendHint.textContent = "发送失败: " + err.message;
+      } finally {
+        sendBtn.disabled = !ptyConnected;
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    async function pollState(forceScroll = false) {
+      try {
+        const res = await fetch(
+          `/api/state?session=${encodeURIComponent(selectedSession)}&version=${encodeURIComponent(currentVersion)}`
+        );
+        if (!res.ok) throw new Error("http " + res.status);
+        statusDot.classList.remove("offline");
+        const data = await res.json();
+        updatePtyStatus(data.ptyConnected);
+        if (data.changed) {
+          currentVersion = data.version;
+          currentTurns = data.turns || [];
+          await renderTurns(currentTurns, forceScroll);
+        }
+      } catch {
+        statusDot.classList.add("offline");
+        updatePtyStatus(false);
+      }
+    }
+
+    refreshSessions();
+    pollState(true);
+    setInterval(() => pollState(false), 1200);
+    setInterval(refreshSessions, 15000);
+  </script>
+</body>
+</html>

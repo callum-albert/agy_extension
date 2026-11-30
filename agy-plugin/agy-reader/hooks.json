@@ -1,0 +1,18 @@
+{
+  "agy-reader-sync": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/push_turn.py SessionStart",
+        "timeout": 5
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/push_turn.py PostInvocation",
+        "timeout": 5
+      }
+    ]
+  }
+}

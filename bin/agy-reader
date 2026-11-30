@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SERVER="$HOME/.gemini/config/plugins/agy-reader/scripts/server.py"
+PID_FILE="$HOME/.gemini/antigravity-cli/plugin_data/agy-reader/server.pid"
+LOG_FILE="$HOME/.gemini/antigravity-cli/plugin_data/agy-reader/server.log"
+PORT="${AGY_READER_PORT:-18765}"
+URL="http://127.0.0.1:${PORT}"
+
+mkdir -p "$(dirname "$PID_FILE")"
+
+case "${1:-start}" in
+  stop)
+    if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+      kill "$(cat "$PID_FILE")"
+      rm -f "$PID_FILE"
+      echo "agy-reader stopped."
+    else
+      rm -f "$PID_FILE"
+      echo "agy-reader is not running."
+    fi
+    ;;
+  status)
+    if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+      echo "agy-reader running (PID $(cat "$PID_FILE")) at $URL"
+    else
+      echo "agy-reader is not running."
+    fi
+    ;;
+  fg)
+    exec python3 "$SERVER" --port "$PORT" --open
+    ;;
+  start|open|"")
+    if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+      echo "agy-reader already running at $URL"
+    else
+      nohup python3 "$SERVER" --port "$PORT" >"$LOG_FILE" 2>&1 &
+      echo $! > "$PID_FILE"
+      sleep 0.4
+      echo "agy-reader started at $URL (PID $(cat "$PID_FILE"))"
+    fi
+    open "$URL"
+    ;;
+  *)
+    echo "Usage: agy-reader [start|stop|status|fg]"
+    exit 1
+    ;;
+esac

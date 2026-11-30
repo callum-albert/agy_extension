@@ -24,12 +24,24 @@
 - 内置 `stdin=subprocess.DEVNULL` 防止 MCP stdio 管道阻塞，并自动附带 `[omp_mcp_meta] exit_code=... elapsed_seconds=...` 耗时统计。
 - **使用建议**：`agy` MCP 客户端单次调用默认超时为 3 分钟，推荐将 1～2 分钟内可完成的批量/简单小任务分批派给 `omp`。
 
+### 3. `agy-reader`（CLI 伴侣阅读窗 + 静默网页输入）
+
+纯 Python 3 标准库实现、零外部依赖，解决 `agy` CLI 终端看长文/公式/图片不方便的问题，同时**不走 ACP、严格保持 1x 正常配额消耗、0 额外上下文 Token**：
+
+- **实时富文本渲染**：通过轻量 Hook（`SessionStart` / `PostInvocation`）追踪当前 CLI 会话，在本地 `http://127.0.0.1:18765` 实时渲染 Markdown、KaTeX 数学公式、Mermaid 流程图与本地图片（点击可放大预览）。
+- **护眼阅读体验**：支持暖纸 / 浅色 / 暗夜三套主题、字号调节、仅看最新 / 全部对话切换与历史会话切换。
+- **无感网页输入（`agy-live`）**：用轻量 Python PTY 包装原版 `agy`（不抢焦点、不污染剪贴板、无需 macOS 辅助功能权限），支持在网页底部输入框直接按 **`Enter` 发送**（`Shift + Enter` 换行）以及 **`Cmd + V` 粘贴截图**。
+
 ## 目录结构
 
 ```text
 .
 ├── agy-plugin/
-│   └── tokcost/            # tokcost 插件本体（plugin.json, hooks.json, config.json, scripts/）
+│   ├── tokcost/            # tokcost 插件本体（plugin.json, hooks.json, config.json, scripts/）
+│   └── agy-reader/         # agy-reader 插件本体（Hook + 本地 Web 服务 + PTY 包装器）
+├── bin/
+│   ├── agy-reader          # 启停/打开伴侣阅读窗的快捷命令
+│   └── agy-live            # 带静默网页输入通道的 agy 启动命令
 ├── mcp/
 │   └── omp-subagent/
 │       └── omp_mcp_server.py  # 零依赖 Python MCP Server，封装 `omp -p`
@@ -37,8 +49,10 @@
 │   └── agy_statusline.py   # 可选底部状态栏脚本
 ├── tests/
 │   ├── test_tokcost.py     # tokcost 单元测试
-│   └── test_omp_mcp.py     # omp-subagent MCP 单元测试
-├── install.sh              # 一键全局安装脚本
+│   ├── test_omp_mcp.py     # omp-subagent MCP 单元测试
+│   └── test_agy_reader.py  # agy-reader 单元测试
+├── install.sh              # 一键全局安装 tokcost 插件
+├── install-reader.sh       # 一键全局安装 agy-reader 插件与快捷命令
 └── README.md
 ```
 
@@ -69,6 +83,16 @@ agy mcp add omp-subagent /usr/bin/python3 <仓库路径>/mcp/omp-subagent/omp_mc
 ```
 
 注册完成后重启 `agy`，即可在对话中直接调用 `delegate_to_omp` 工具。
+
+### 安装 `agy-reader` 伴侣阅读窗
+
+```bash
+bash ./install-reader.sh
+```
+
+安装完成后：
+1. 在终端中用 `agy-live` 启动 `agy`（支持所有原版参数，如 `agy-live -c`）。
+2. 另开终端运行 `agy-reader` 自动启动本地服务并打开 `http://127.0.0.1:18765`（支持 `agy-reader status` / `agy-reader stop`）。
 
 ## 常用配置项（`~/.gemini/config/tokcost.json`）
 

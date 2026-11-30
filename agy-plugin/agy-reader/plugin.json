@@ -1,0 +1,5 @@
+{
+  "name": "agy-reader",
+  "description": "Lightweight local companion web reader for agy CLI with Markdown, KaTeX math, Mermaid diagrams, and local image rendering (1x quota, 0 extra tokens).",
+  "author": "local"
+}
